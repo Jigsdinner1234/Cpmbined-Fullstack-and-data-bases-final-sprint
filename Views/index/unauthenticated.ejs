@@ -1,4 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Socket Chat</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
 
-    <div class="main-content">
-        <h1>Welcome to the Socket Chat</h1>
+<body>
+
+<div class="main-content home-page">
+
+    <div class="hero-card">
+
+        <div class="chat-icon">💬</div>
+
+        <h1>Welcome to Socket Chat</h1>
+
+        <p class="subtitle">
+            A real-time chat application powered by MongoDB and WebSockets.
+        </p>
+
+        <div class="online-counter">
+            <span class="online-dot"></span>
+            <strong><%= onlineCount %></strong>
+            user<%= onlineCount === 1 ? '' : 's' %> currently online
+        </div>
+
+        <div class="button-container">
+            <a href="/login" class="action-button">
+                Log In
+            </a>
+
+            <a href="/signup" class="action-button secondary-button">
+                Sign Up
+            </a>
+        </div>
+
     </div>
+
+</div>
+
+</body>
+</html>

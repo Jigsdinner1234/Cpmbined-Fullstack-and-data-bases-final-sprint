@@ -1,45 +1,104 @@
+const Message = require('../models/Message');
+
+let connectedClients = [];
 
 /**
- * Handles a client disconnecting from the chat server
- * 
- * This function isn't necessary and should be deleted if unused. But it's left as a hint to how you might want 
- * to handle the disconnection of clients
- * 
- * @param {string} username The username of the client who disconnected
+ * Get all currently connected clients.
  */
-function onClientDisconnected(username) {
-   
+function getConnectedClients() {
+    return connectedClients;
 }
 
 /**
- * Handles a new client connecting to the chat server
- * 
- * This function isn't necessary and should be deleted if unused. But it's left as a hint to how you might want 
- * to handle the connection of clients
- * 
- * @param {WebSocket} newSocket The socket the client has opened with the server
- * @param {string} username The username of the user who connected
+ * Get the number of currently connected users.
  */
-function onNewClientConnected(newSocket, username) {
-    
+function getOnlineCount() {
+    return connectedClients.length;
 }
 
 /**
- * Handles a new chat message being sent from a client
- * 
- * This function isn't necessary and should be deleted if unused. But it's left as a hint to how you might want 
- * to handle new messages
- * 
- * @param {string} message The message being sent
- * @param {string} username The username of the user who sent the message
- * @param {strng} id The ID of the user who sent the message
+ * Get usernames of currently connected users.
+ */
+function getOnlineUsers() {
+    return connectedClients.map(client => client.username);
+}
+
+/**
+ * Add a client to the connected client list.
+ */
+function onNewClientConnected(newSocket, username, userId) {
+    const client = {
+        socket: newSocket,
+        username,
+        userId: userId.toString()
+    };
+
+    connectedClients.push(client);
+
+    return client;
+}
+
+/**
+ * Remove a client from the connected client list.
+ */
+function onClientDisconnected(socket) {
+    const index = connectedClients.findIndex(
+        client => client.socket === socket
+    );
+
+    if (index !== -1) {
+        const disconnectedClient = connectedClients[index];
+        connectedClients.splice(index, 1);
+
+        return disconnectedClient;
+    }
+
+    return null;
+}
+
+/**
+ * Save a new chat message to MongoDB.
  */
 async function onNewMessage(message, username, id) {
-    
+    const newMessage = new Message({
+        message,
+        username,
+        userId: id
+    });
+
+    return await newMessage.save();
+}
+
+/**
+ * Send data to all currently connected clients.
+ */
+function broadcast(data) {
+    const message = JSON.stringify(data);
+
+    connectedClients.forEach(client => {
+        if (client.socket.readyState === 1) {
+            client.socket.send(message);
+        }
+    });
+}
+
+/**
+ * Send data to one client.
+ */
+function sendToClient(socket, data) {
+    if (socket.readyState === 1) {
+        socket.send(JSON.stringify(data));
+    }
 }
 
 module.exports = {
+    connectedClients,
+    getConnectedClients,
+    getOnlineCount,
+    getOnlineUsers,
     onClientDisconnected,
     onNewClientConnected,
-    onNewMessage
-}
+    onNewMessage,
+    broadcast,
+    sendToClient
+};
