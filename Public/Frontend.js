@@ -1,61 +1,554 @@
-const webSocket = new WebSocket("ws://localhost:3000/ws");
+'use strict';
 
-webSocket.addEventListener("message", (event) => {
-    const eventData = JSON.parse(event.data);
+/*
+|--------------------------------------------------------------------------
+| WebSocket
+|--------------------------------------------------------------------------
+*/
 
-});
+let webSocket = null;
 
-/**
- * Handles updating the chat user list when a new user connects
- * 
- * This function isn't necessary and should be deleted if unused. But it's left as a hint to how you might want 
- * to handle users connecting
- * 
- * @param {string} username The username of the user who joined the chat
- */
+const messageForm =
+    document.getElementById('message-form');
+
+const messageInput =
+    document.getElementById('message-input');
+
+const chatMessages =
+    document.getElementById('chat-messages');
+
+const onlineUsers =
+    document.getElementById('online-users');
+
+const onlineCount =
+    document.getElementById('online-count');
+
+const connectionDot =
+    document.getElementById('connection-dot');
+
+const connectionText =
+    document.getElementById('connection-text');
+
+const emptyMessage =
+    document.getElementById('empty-chat-message');
+
+
+/*
+|--------------------------------------------------------------------------
+| Connect
+|--------------------------------------------------------------------------
+*/
+
+function connectWebSocket() {
+
+    const protocol =
+        window.location.protocol === 'https:'
+            ? 'wss:'
+            : 'ws:';
+
+    const socketUrl =
+        `${protocol}//${window.location.host}/ws`;
+
+    webSocket = new WebSocket(socketUrl);
+
+    webSocket.addEventListener(
+        'open',
+        () => {
+
+            updateConnectionStatus(
+                true,
+                'Connected'
+            );
+
+        }
+    );
+
+    webSocket.addEventListener(
+        'close',
+        () => {
+
+            updateConnectionStatus(
+                false,
+                'Disconnected'
+            );
+
+        }
+    );
+
+    webSocket.addEventListener(
+        'error',
+        () => {
+
+            updateConnectionStatus(
+                false,
+                'Connection error'
+            );
+
+        }
+    );
+
+    webSocket.addEventListener(
+        'message',
+        event => {
+
+            try {
+
+                const eventData =
+                    JSON.parse(event.data);
+
+                handleSocketEvent(eventData);
+
+            } catch (error) {
+
+                console.error(
+                    'Invalid WebSocket message:',
+                    error
+                );
+
+            }
+
+        }
+    );
+}
+
+
+/*
+|--------------------------------------------------------------------------
+| Handle server events
+|--------------------------------------------------------------------------
+*/
+
+function handleSocketEvent(eventData) {
+
+    switch (eventData.type) {
+
+        case 'newMessage':
+
+            onNewMessageReceived(
+                eventData.username,
+                eventData.timestamp,
+                eventData.message
+            );
+
+            break;
+
+
+        case 'userJoined':
+
+            onUserConnected(
+                eventData.username
+            );
+
+            updateOnlineUsers(
+                eventData.users,
+                eventData.onlineCount
+            );
+
+            break;
+
+
+        case 'userLeft':
+
+            onUserDisconnected(
+                eventData.username
+            );
+
+            updateOnlineUsers(
+                eventData.users,
+                eventData.onlineCount
+            );
+
+            break;
+
+
+        case 'onlineUsers':
+
+            updateOnlineUsers(
+                eventData.users,
+                eventData.onlineCount
+            );
+
+            break;
+
+
+        case 'error':
+
+            showSystemMessage(
+                eventData.message,
+                true
+            );
+
+            break;
+
+
+        case 'banned':
+
+            alert(eventData.message);
+
+            window.location.href = '/';
+
+            break;
+
+
+        default:
+
+            console.log(
+                'Unknown socket event:',
+                eventData
+            );
+    }
+}
+
+
+/*
+|--------------------------------------------------------------------------
+| Connection status
+|--------------------------------------------------------------------------
+*/
+
+function updateConnectionStatus(
+    connected,
+    text
+) {
+
+    if (!connectionDot || !connectionText) {
+        return;
+    }
+
+    connectionDot.classList.toggle(
+        'online',
+        connected
+    );
+
+    connectionDot.classList.toggle(
+        'offline',
+        !connected
+    );
+
+    connectionText.textContent = text;
+}
+
+
+/*
+|--------------------------------------------------------------------------
+| Online users
+|--------------------------------------------------------------------------
+*/
+
+function updateOnlineUsers(
+    users,
+    count
+) {
+
+    if (!onlineUsers) {
+        return;
+    }
+
+    onlineUsers.innerHTML = '';
+
+    if (!users || users.length === 0) {
+
+        const empty =
+            document.createElement('p');
+
+        empty.className =
+            'loading-users';
+
+        empty.textContent =
+            'No users online.';
+
+        onlineUsers.appendChild(empty);
+
+    } else {
+
+        users.forEach(username => {
+
+            const userElement =
+                document.createElement('div');
+
+            userElement.className =
+                'online-user';
+
+            const dot =
+                document.createElement('span');
+
+            dot.className =
+                'online-dot';
+
+            const name =
+                document.createElement('span');
+
+            name.textContent =
+                username;
+
+            if (
+                username ===
+                window.currentUsername
+            ) {
+
+                name.textContent +=
+                    ' (You)';
+
+            }
+
+            userElement.appendChild(dot);
+            userElement.appendChild(name);
+
+            onlineUsers.appendChild(
+                userElement
+            );
+
+        });
+    }
+
+    if (onlineCount) {
+
+        onlineCount.textContent =
+            count || users.length;
+
+    }
+}
+
+
+/*
+|--------------------------------------------------------------------------
+| User joined
+|--------------------------------------------------------------------------
+*/
+
 function onUserConnected(username) {
 
+    showSystemMessage(
+        `User ${username} has joined the chat!`
+    );
 }
 
-/**
- * Handles updating the chat list when a user disconnects from the chat
- * 
- * This function isn't necessary and should be deleted if unused. But it's left as a hint to how you might want 
- * to handle users disconnecting
- * 
- * @param {string} username The username of the user who left the chat
- */
+
+/*
+|--------------------------------------------------------------------------
+| User disconnected
+|--------------------------------------------------------------------------
+*/
+
 function onUserDisconnected(username) {
 
+    showSystemMessage(
+        `User ${username} has left the chat.`
+    );
 }
 
-/**
- * Handles updating the chat when a new message is receieved
- * 
- * This function isn't necessary and should be deleted if unused. But it's left as a hint to how you might want 
- * to handle new messages arriving
- * 
- * @param {string} username The username of the user who sent the message
- * @param {string} timestamp When the message was sent
- * @param {string} message The message that was sent
- */
-function onNewMessageReceived(username, timestamp, message) {
 
+/*
+|--------------------------------------------------------------------------
+| New message
+|--------------------------------------------------------------------------
+*/
+
+function onNewMessageReceived(
+    username,
+    timestamp,
+    message
+) {
+
+    if (emptyMessage) {
+        emptyMessage.remove();
+    }
+
+    const messageElement =
+        document.createElement('div');
+
+    messageElement.className =
+        'message';
+
+    const header =
+        document.createElement('div');
+
+    header.className =
+        'message-header';
+
+    const usernameElement =
+        document.createElement('span');
+
+    usernameElement.className =
+        'message-username';
+
+    usernameElement.textContent =
+        username;
+
+    const timeElement =
+        document.createElement('span');
+
+    timeElement.className =
+        'message-time';
+
+    timeElement.textContent =
+        formatTime(timestamp);
+
+    const content =
+        document.createElement('div');
+
+    content.className =
+        'message-content';
+
+    content.textContent =
+        message;
+
+    header.appendChild(
+        usernameElement
+    );
+
+    header.appendChild(
+        timeElement
+    );
+
+    messageElement.appendChild(
+        header
+    );
+
+    messageElement.appendChild(
+        content
+    );
+
+    chatMessages.appendChild(
+        messageElement
+    );
+
+    scrollChatToBottom();
 }
 
-/**
- * Handles sending a message to the server when the user sends a new message
- * @param {FormDataEvent} event The form submission event containing the message information
- */
+
+/*
+|--------------------------------------------------------------------------
+| System message
+|--------------------------------------------------------------------------
+*/
+
+function showSystemMessage(
+    message,
+    isError = false
+) {
+
+    if (!chatMessages) {
+        return;
+    }
+
+    const systemMessage =
+        document.createElement('div');
+
+    systemMessage.className =
+        isError
+            ? 'system-message error-system-message'
+            : 'system-message';
+
+    systemMessage.textContent =
+        message;
+
+    chatMessages.appendChild(
+        systemMessage
+    );
+
+    scrollChatToBottom();
+}
+
+
+/*
+|--------------------------------------------------------------------------
+| Send message
+|--------------------------------------------------------------------------
+*/
+
 function onMessageSent(event) {
-    //Note: This code might not work, but it's left as a bit of a hint as to what you might want to do when handling 
-    //      new messages. It assumes that user's are sending messages using a <form> with a <button> clicked to
-    //      do the submissions. 
+
     event.preventDefault();
-    const formData = new FormData(event.target, event.submitter);
-    const inputs = event.target.querySelectorAll("input");
+
+    if (!webSocket) {
+        return;
+    }
+
+    if (
+        webSocket.readyState !==
+        WebSocket.OPEN
+    ) {
+
+        showSystemMessage(
+            'You are not connected to the chat.',
+            true
+        );
+
+        return;
+    }
+
+    const message =
+        messageInput.value.trim();
+
+    if (!message) {
+        return;
+    }
+
+    webSocket.send(
+        JSON.stringify({
+            type: 'message',
+            message
+        })
+    );
+
+    messageInput.value = '';
+
+    messageInput.focus();
 }
 
-//Note: This code might not work, but it's left as a bit of a hint as to what you might want to do trying to setup 
-//      adding new messages
-document.getElementById("message-form").addEventListener("submit", onMessageSent);
+
+/*
+|--------------------------------------------------------------------------
+| Helpers
+|--------------------------------------------------------------------------
+*/
+
+function formatTime(timestamp) {
+
+    return new Date(
+        timestamp
+    ).toLocaleTimeString([], {
+        hour: 'numeric',
+        minute: '2-digit'
+    });
+}
+
+
+function scrollChatToBottom() {
+
+    if (!chatMessages) {
+        return;
+    }
+
+    chatMessages.scrollTop =
+        chatMessages.scrollHeight;
+}
+
+
+/*
+|--------------------------------------------------------------------------
+| Event listeners
+|--------------------------------------------------------------------------
+*/
+
+if (messageForm) {
+
+    messageForm.addEventListener(
+        'submit',
+        onMessageSent
+    );
+
+}
+
+
+/*
+|--------------------------------------------------------------------------
+| Start WebSocket
+|--------------------------------------------------------------------------
+*/
+
+if (messageForm) {
+    connectWebSocket();
+}
+
