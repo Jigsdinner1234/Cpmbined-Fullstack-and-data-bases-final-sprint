@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard</title>
+  <link rel="stylesheet" href="/Style.css">
+</head>
+<body>
+
+  <!-- Include Header Partial -->
+  <%- include('index/Partials/header', { user: currentUser }) %>
+
+  <main class="container">
+    <div class="card">
+      <h2>Admin Dashboard - User Management</h2>
+      <p>Manage all registered platform accounts below.</p>
+
+      <% if (users && users.length > 0) { %>
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Username</th>
+              <th>Role</th>
+              <th>Joined Date</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% users.forEach(u => { %>
+              <tr>
+                <td>
+                  <a href="/profile/<%= u._id %>"><%= u.username %></a>
+                </td>
+                <td><span class="badge"><%= u.role %></span></td>
+                <td><%= new Date(u.createdAt).toLocaleDateString() %></td>
+                <td>
+                  <% if (u._id.toString() !== currentUser._id.toString()) { %>
+                    <form action="/admin/delete/<%= u._id %>" method="POST" onsubmit="return confirm('Are you sure you want to remove this user?');">
+                      <button type="submit" class="btn btn-danger btn-sm">Remove User</button>
+                    </form>
+                  <% } else { %>
+                    <em>(You)</em>
+                  <% } %>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      <% } else { %>
+        <p>No registered users found.</p>
+      <% } %>
+    </div>
+  </main>
+
+</body>
+</html>
