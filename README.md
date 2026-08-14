@@ -335,17 +335,6 @@ http://localhost:3000
 | Sam Higdon  | Developer |
 
 
-## Screenshots
-
-Add screenshots of:
-
-1. Home Page
-2. Registration Page
-3. Login Page
-4. Chat Room
-5. User Profile
-6. Admin Dashboard
-
 ## Future Improvements
 
 * Private messaging
