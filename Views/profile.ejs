@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profile - <%= profileUser.username %></title>
+  <link rel="stylesheet" href="/Style.css">
+</head>
+<body>
+
+  <!-- Include Header Partial -->
+  <%- include('index/Partials/header', { user: currentUser }) %>
+
+  <main class="container">
+    <div class="card profile-card">
+      <h2>User Profile</h2>
+      <hr>
+      <div class="profile-details">
+        <p><strong>Username:</strong> <%= profileUser.username %></p>
+        <p><strong>Role:</strong> <span class="badge"><%= profileUser.role %></span></p>
+        <p>
+          <strong>Joined:</strong> 
+          <%= new Date(profileUser.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) %>
+        </p>
+      </div>
+
+      <% if (currentUser._id.toString() === profileUser._id.toString()) { %>
+        <p class="note">This is your profile.</p>
+      <% } %>
+      
+      <a href="/" class="btn btn-secondary">← Back to Chat</a>
+    </div>
+  </main>
+
+</body>
+</html>
