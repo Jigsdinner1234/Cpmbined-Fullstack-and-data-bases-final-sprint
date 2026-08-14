@@ -1,0 +1,17 @@
+<header class="site-header">
+  <nav class="nav-container">
+    <div class="nav-brand">
+      <a href="/">💬 ChatApp</a>
+    </div>
+    <ul class="nav-links">
+      <li><a href="/">Chat Room</a></li>
+      <li><a href="/profile/<%= user._id %>">My Profile (<%= user.username %>)</a></li>
+      
+      <% if (user.role === 'admin') { %>
+        <li><a href="/admin" class="admin-link">Admin Dashboard</a></li>
+      <% } %>
+      
+      <li><a href="/logout" class="logout-btn">Logout</a></li>
+    </ul>
+  </nav>
+</header>
